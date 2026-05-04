@@ -1,0 +1,25 @@
+{
+  "name": "full_stack_auth_mern",
+  "version": "1.0.0",
+  "description": "Backend APi Documentation::",
+  "scripts": {
+    "server": "cd Backend && nodemon app.js",
+    "client": "cd Frontend && npm run dev",
+    "dev:all": "concurrently \"npm run server\" \"npm run client\"",
+    "build": "cd Frontend && npm run build",
+    "install:all": "cd Backend && npm install && cd ../Frontend && npm install"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abdullahkamanger/Full_Stack_Auth_MERN.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Abdullahkamanger/Full_Stack_Auth_MERN/issues"
+  },
+  "homepage": "https://github.com/Abdullahkamanger/Full_Stack_Auth_MERN#readme"
+
+}

@@ -1,0 +1,115 @@
+import { createContext, useState, useEffect, useContext } from "react";
+// import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../api/ApiInstance.js"; // Import the configured Axios instance
+
+const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true)
+  
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        // Check if token exists in localStorage
+        const token = localStorage.getItem("authToken");
+        
+        if (token) {
+          // Token exists, verify it by calling the /user/ endpoint
+          const { data } = await api.get("/auth/user"); 
+          if (data.success) {
+            setUser(data.user);
+            setIsAuthenticated(true);
+          }
+        } else {
+          setIsAuthenticated(false);
+          setUser(null);
+        }
+      } catch (error) {
+        // Only clear token if it's an unauthorized error (401)
+        if (error.response?.status === 401) {
+          localStorage.removeItem("authToken");
+          delete api.defaults.headers.common["Authorization"];
+        }
+        setIsAuthenticated(false);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    checkAuthStatus();
+  }, []);
+
+  // 3. Centralized Auth Actions
+  const login = async (email, password) => {
+    setLoading(true);
+    try {
+      const { data } = await api.post("/auth/login", { email, password });
+      
+      // Store token in localStorage
+      if (data.token) {
+        localStorage.setItem("authToken", data.token);
+      }
+      
+      setUser(data.user);
+      setIsAuthenticated(true);
+      toast.success("Welcome back!");
+      return { success: true };
+    } catch (error) {
+      const message = error.response?.data?.message || "Login failed";
+      toast.error(message);
+      return { success: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await api.post("/auth/logout");
+      toast.success("Logged out successfully");
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      // Always clear token and state
+      localStorage.removeItem("authToken");
+      setUser(null);
+      setIsAuthenticated(false);
+      return { success: true };
+    }
+  };
+
+  const register = async (userData) => {
+    setLoading(true);
+    try {
+      const { data } = await api.post("/auth/register", userData);
+      toast.success(data.message || "Registration successful!");
+      return { success: true };
+    } catch (error) {
+      const message = error.response?.data?.message || "Registration failed";
+      toast.error(message);
+      return { success: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthContext.Provider value={{ 
+      user, 
+      isAuthenticated, 
+      loading, 
+      login, 
+      logout, 
+      register,
+      setUser 
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// 4. Custom Hook for cleaner usage in components
+export const useAuth = () => useContext(AuthContext);
